@@ -1,0 +1,14 @@
+<?php
+
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\PrestataireController;
+use App\Http\Controllers\ServiceController;
+use Illuminate\Support\Facades\Route;
+
+// Dashboard
+Route::get('/', [ServiceController::class, 'dashboard'])->name('dashboard');
+
+// Full CRUD resources
+Route::resource('clients',      ClientController::class);
+Route::resource('prestataires', PrestataireController::class);
+Route::resource('services',     ServiceController::class);
