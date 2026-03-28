@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StorePrestataireRequest;
+use App\Http\Requests\UpdatePrestataireRequest;
 use App\Models\Prestataire;
 use Illuminate\Http\Request;
 
@@ -24,33 +26,26 @@ class PrestataireController extends Controller
         }
 
         $sort = $request->get('sort');
-        if ($sort === 'rate_asc')  $query->orderBy('hourly_rate','asc');
-        elseif ($sort === 'rate_desc') $query->orderBy('hourly_rate','desc');
-        elseif ($sort === 'missions')  $query->orderByDesc('services_count');
+        if ($sort === 'rate_asc')   $query->orderBy('hourly_rate', 'asc');
+        elseif ($sort === 'rate_desc')  $query->orderBy('hourly_rate', 'desc');
+        elseif ($sort === 'missions')   $query->orderByDesc('services_count');
         else $query->latest();
 
-        $prestataires = $query->paginate(12)->withQueryString();
+        $prestataires    = $query->paginate(config('sa7bi.pagination.prestataires'))->withQueryString();
+        $availabilities  = config('sa7bi.prestataire_availabilities');
 
-        return view('prestataires.index', compact('prestataires'));
+        return view('prestataires.index', compact('prestataires', 'availabilities'));
     }
 
     public function create()
     {
-        return view('prestataires.create');
+        $availabilities = config('sa7bi.prestataire_availabilities');
+        return view('prestataires.create', compact('availabilities'));
     }
 
-    public function store(Request $request)
+    public function store(StorePrestataireRequest $request)
     {
-        $validated = $request->validate([
-            'name'         => 'required|string|max:255',
-            'email'        => 'required|email|unique:prestataires,email',
-            'phone'        => 'nullable|string|max:50',
-            'specialty'    => 'required|string|max:255',
-            'hourly_rate'  => 'required|numeric|min:0|max:9999.99',
-            'availability' => 'required|in:available,busy,unavailable',
-        ]);
-
-        $prestataire = Prestataire::create($validated);
+        $prestataire = Prestataire::create($request->validated());
 
         return redirect()
             ->route('prestataires.show', $prestataire)
@@ -65,21 +60,13 @@ class PrestataireController extends Controller
 
     public function edit(Prestataire $prestataire)
     {
-        return view('prestataires.edit', compact('prestataire'));
+        $availabilities = config('sa7bi.prestataire_availabilities');
+        return view('prestataires.edit', compact('prestataire', 'availabilities'));
     }
 
-    public function update(Request $request, Prestataire $prestataire)
+    public function update(UpdatePrestataireRequest $request, Prestataire $prestataire)
     {
-        $validated = $request->validate([
-            'name'         => 'required|string|max:255',
-            'email'        => "required|email|unique:prestataires,email,{$prestataire->id}",
-            'phone'        => 'nullable|string|max:50',
-            'specialty'    => 'required|string|max:255',
-            'hourly_rate'  => 'required|numeric|min:0|max:9999.99',
-            'availability' => 'required|in:available,busy,unavailable',
-        ]);
-
-        $prestataire->update($validated);
+        $prestataire->update($request->validated());
 
         return redirect()
             ->route('prestataires.show', $prestataire)

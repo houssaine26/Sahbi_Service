@@ -46,4 +46,14 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function client()
+    {
+        return $this->hasOne(Client::class, 'email', 'email');
+    }
+
+    public function prestataire()
+    {
+        return $this->hasOne(Prestataire::class, 'email', 'email');
+    }
 }

@@ -1,7 +1,7 @@
 ﻿@extends('layouts.app')
 
 @section('title', $client->name)
-@section('page-title', 'DÃ©tail client')
+@section('page-title', 'Détail client')
 
 @section('content')
 
@@ -35,7 +35,7 @@
                 </div>
                 @if($client->phone)
                 <div style="margin-bottom:18px;">
-                    <div class="detail-label">TÃ©lÃ©phone</div>
+                    <div class="detail-label">Téléphone</div>
                     <div class="detail-value">{{ $client->phone }}</div>
                 </div>
                 @endif
@@ -101,12 +101,12 @@
                     <td style="font-size:13px;">
                         {{ $service->start_date->format('d/m/Y') }}
                         @if($service->end_date)
-                        <br><span style="color:#64748b;">â†’ {{ $service->end_date->format('d/m/Y') }}</span>
+                        <br><span style="color:#64748b;">→ {{ $service->end_date->format('d/m/Y') }}</span>
                         @endif
                     </td>
-                    <td class="amount">{{ number_format($service->amount, 2, ',', ' ') }} â‚¬</td>
+                    <td class="amount">{{ number_format($service->amount, 2, ',', ' ') }}  DH</td>
                     <td><span class="badge {{ $service->status_badge_class }}">{{ ucfirst($service->status) }}</span></td>
-                    <td><a href="{{ route('services.show', $service) }}" class="btn btn-ghost" style="font-size:12px;padding:6px 10px;">â†’</a></td>
+                    <td><a href="{{ route('services.show', $service) }}" class="btn btn-ghost" style="font-size:12px;padding:6px 10px;">→</a></td>
                 </tr>
                 @endforeach
             </tbody>
@@ -114,7 +114,7 @@
         @else
         <div class="empty-state">
             <h3>Aucune mission</h3>
-            <p>Ce client n'a pas encore de services associÃ©s.</p>
+            <p>Ce client n'a pas encore de services associés.</p>
         </div>
         @endif
     </div>

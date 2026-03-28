@@ -2,40 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreServiceRequest;
+use App\Http\Requests\UpdateServiceRequest;
 use App\Models\Client;
 use App\Models\Prestataire;
 use App\Models\Service;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
 
 class ServiceController extends Controller
 {
-    public function dashboard()
-    {
-        $stats = [
-            'clients'       => Client::count(),
-            'prestataires'  => Prestataire::count(),
-            'services'      => Service::count(),
-            'ongoing'       => Service::where('status', 'ongoing')->count(),
-            'completed'     => Service::where('status', 'completed')->count(),
-            'total_revenue' => Service::where('status', 'completed')->sum('amount'),
-        ];
-
-        $recentServices = Service::with(['client', 'prestataire'])
-            ->latest()->take(8)->get();
-
-        $servicesByStatus = [
-            'pending'   => Service::where('status', 'pending')->count(),
-            'ongoing'   => Service::where('status', 'ongoing')->count(),
-            'completed' => Service::where('status', 'completed')->count(),
-            'cancelled' => Service::where('status', 'cancelled')->count(),
-        ];
-
-        return view('dashboard', compact('stats', 'recentServices', 'servicesByStatus'));
-    }
-
-    public function index(Request $request)
+    public function index(\Illuminate\Http\Request $request)
     {
         $query = Service::with(['client', 'prestataire']);
+        
+        $user = Auth::user();
+        if ($user->role === 'client') {
+            $query->where('client_id', $user->client->id ?? -1);
+        } elseif ($user->role === 'prestataire') {
+            $query->where(function($q) use ($user) {
+                $q->where('prestataire_id', $user->prestataire->id ?? -1)
+                  ->orWhereNull('prestataire_id');
+            });
+        }
 
         if ($search = $request->get('search')) {
             $query->where(function ($q) use ($search) {
@@ -57,37 +46,37 @@ class ServiceController extends Controller
             $query->where('client_id', $cid);
         }
 
-        $services     = $query->latest()->paginate(10)->withQueryString();
-        $clients      = Client::orderBy('name')->get();
-        $prestataires = Prestataire::orderBy('name')->get();
+        $services     = $query->latest()->paginate(config('sa7bi.pagination.services'))->withQueryString();
+        $statuses     = config('sa7bi.service_statuses');
 
-        return view('services.index', compact('services', 'clients', 'prestataires'));
+        return view('services.index', compact('services', 'statuses'));
     }
 
     public function create()
     {
-        $clients      = Client::orderBy('name')->get();
-        $prestataires = Prestataire::orderBy('name')->get();
-        return view('services.create', compact('clients', 'prestataires'));
+        $statuses = config('sa7bi.service_statuses');
+        $preselectedPrestataire = null;
+
+        if ($pid = request('prestataire_id')) {
+            $preselectedPrestataire = Prestataire::find($pid);
+        }
+
+        return view('services.create', compact('statuses', 'preselectedPrestataire'));
     }
 
-    public function store(Request $request)
+    public function store(StoreServiceRequest $request)
     {
-        $validated = $request->validate([
-            'title'          => 'required|string|max:255',
-            'description'    => 'nullable|string',
-            'client_id'      => 'required|exists:clients,id',
-            'prestataire_id' => 'required|exists:prestataires,id',
-            'start_date'     => 'required|date',
-            'end_date'       => 'nullable|date|after_or_equal:start_date',
-            'status'         => 'required|in:pending,ongoing,completed,cancelled',
-            'amount'         => 'required|numeric|min:0',
-        ]);
+        $validated = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $validated['image_path'] = $request->file('image')
+                ->store(config('sa7bi.storage.services_images'), 'public');
+        }
 
         $service = Service::create($validated);
 
         return redirect()->route('services.show', $service)
-            ->with('success', "Service « {$service->title} » créé avec succès.");
+            ->with('success', "Mission « {$service->title} » créée avec succès.");
     }
 
     public function show(Service $service)
@@ -98,36 +87,80 @@ class ServiceController extends Controller
 
     public function edit(Service $service)
     {
-        $clients      = Client::orderBy('name')->get();
-        $prestataires = Prestataire::orderBy('name')->get();
-        return view('services.edit', compact('service', 'clients', 'prestataires'));
+        $user = Auth::user();
+        if ($user->role === 'client' && $service->client_id !== ($user->client->id ?? -1)) abort(403, 'Accès refusé.');
+        if ($user->role === 'prestataire') abort(403, 'Accès refusé.');
+
+        $statuses = config('sa7bi.service_statuses');
+        return view('services.edit', compact('service', 'statuses'));
     }
 
-    public function update(Request $request, Service $service)
+    public function update(UpdateServiceRequest $request, Service $service)
     {
-        $validated = $request->validate([
-            'title'          => 'required|string|max:255',
-            'description'    => 'nullable|string',
-            'client_id'      => 'required|exists:clients,id',
-            'prestataire_id' => 'required|exists:prestataires,id',
-            'start_date'     => 'required|date',
-            'end_date'       => 'nullable|date|after_or_equal:start_date',
-            'status'         => 'required|in:pending,ongoing,completed,cancelled',
-            'amount'         => 'required|numeric|min:0',
-        ]);
+        $user = $request->user();
+        if ($user->role === 'client' && $service->client_id !== ($user->client->id ?? -1)) abort(403, 'Accès refusé.');
+        if ($user->role === 'prestataire') abort(403, 'Accès refusé.');
+
+        $validated = $request->validated();
+        if ($user->role === 'client') {
+            $validated['client_id'] = $user->client->id;
+        }
+
+        if ($request->hasFile('image')) {
+            if ($service->image_path) {
+                Storage::disk('public')->delete($service->image_path);
+            }
+            $validated['image_path'] = $request->file('image')
+                ->store(config('sa7bi.storage.services_images'), 'public');
+        }
 
         $service->update($validated);
 
         return redirect()->route('services.show', $service)
-            ->with('success', "Service « {$service->title} » mis à jour.");
+            ->with('success', "Mission « {$service->title} » mise à jour.");
     }
 
     public function destroy(Service $service)
     {
+        $user = Auth::user();
+        if ($user->role === 'client' && $service->client_id !== ($user->client->id ?? -1)) abort(403, 'Accès refusé.');
+        if ($user->role === 'prestataire') abort(403, 'Accès refusé.');
+
         $title = $service->title;
+
+        if ($service->image_path) {
+            Storage::disk('public')->delete($service->image_path);
+        }
+
         $service->delete();
 
         return redirect()->route('services.index')
-            ->with('success', "Service « {$title} » supprimé.");
+            ->with('success', "Mission « {$title} » supprimée.");
+    }
+    public function accept(Service $service)
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        if ($user->role !== 'prestataire' || !$user->prestataire) {
+            return back()->with('error', 'Vous devez compléter votre profil de prestataire pour accepter des missions.');
+        }
+
+        if ($service->prestataire_id !== null) {
+            return back()->with('error', 'Cette mission a déjà été assignée à un autre prestataire.');
+        }
+
+        $service->update([
+            'prestataire_id' => $user->prestataire->id,
+            'status' => 'ongoing'
+        ]);
+
+        // Automated welcome message
+        $service->messages()->create([
+            'user_id'   => $user->id,
+            'content'   => 'Bonjour ! J\'accepte cette mission avec grand plaisir. Je suis à votre disposition pour discuter des détails et convenir d\'un créneau.',
+            'is_system' => false,
+        ]);
+
+        return redirect()->route('services.show', $service)->with('success', 'Vous avez accepté la mission ! Vous pouvez maintenant discuter avec le client.');
     }
 }

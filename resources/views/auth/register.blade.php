@@ -1,63 +1,74 @@
-﻿<x-guest-layout>
+<x-guest-layout>
+    @section('title', 'Créer un compte')
+
+    @if ($errors->any())
+    <div class="auth-alert auth-alert-error">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        <div>
+            @foreach ($errors->all() as $error)
+                <div>{{ $error }}</div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
+    <h1 class="auth-card-title">Créer un compte</h1>
+    <p class="auth-card-sub">Rejoignez Sa7bi Service et gérez vos missions.</p>
+
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
         <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+        <div class="auth-form-group">
+            <label class="auth-label" for="name">Nom complet</label>
+            <input id="name" class="auth-input {{ $errors->get('name') ? 'is-error' : '' }}"
+                   type="text" name="name" value="{{ old('name') }}"
+                   required autofocus autocomplete="name" placeholder="Votre nom">
         </div>
 
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        <!-- Email -->
+        <div class="auth-form-group">
+            <label class="auth-label" for="email">Adresse e-mail</label>
+            <input id="email" class="auth-input {{ $errors->get('email') ? 'is-error' : '' }}"
+                   type="email" name="email" value="{{ old('email') }}"
+                   required autocomplete="username" placeholder="vous@exemple.com">
         </div>
 
         <!-- Role -->
-        <div class="mt-4">
-            <x-input-label for="role" :value="__('Je suis...')" />
-            <select id="role" name="role" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm" required>
-                <option value="client" {{ old('role') == 'client' ? 'selected' : '' }}>Un Client (Je cherche des prestataires)</option>
-                <option value="prestataire" {{ old('role') == 'prestataire' ? 'selected' : '' }}>Un Prestataire (Je propose mes services)</option>
+        <div class="auth-form-group">
+            <label class="auth-label" for="role">Je suis…</label>
+            <select id="role" name="role" class="auth-input {{ $errors->get('role') ? 'is-error' : '' }}" required>
+                <option value="" disabled {{ old('role') ? '' : 'selected' }}>Choisissez votre rôle</option>
+                <option value="client"      {{ old('role') == 'client'      ? 'selected' : '' }}>Un Client — Je cherche des prestataires</option>
+                <option value="prestataire" {{ old('role') == 'prestataire' ? 'selected' : '' }}>Un Prestataire — Je propose mes services</option>
             </select>
-            <x-input-error :messages="$errors->get('role')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
+        <!-- Password -->
+        <div class="auth-form-group">
+            <label class="auth-label" for="password">Mot de passe</label>
+            <input id="password" class="auth-input {{ $errors->get('password') ? 'is-error' : '' }}"
+                   type="password" name="password"
+                   required autocomplete="new-password" placeholder="Minimum 8 caractères">
         </div>
+
+        <!-- Confirm Password -->
+        <div class="auth-form-group">
+            <label class="auth-label" for="password_confirmation">Confirmer le mot de passe</label>
+            <input id="password_confirmation" class="auth-input {{ $errors->get('password_confirmation') ? 'is-error' : '' }}"
+                   type="password" name="password_confirmation"
+                   required autocomplete="new-password" placeholder="Répétez votre mot de passe">
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="auth-btn auth-btn-primary">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+            Créer mon compte
+        </button>
     </form>
-</x-guest-layout>
 
+    <div class="auth-footer-row" style="justify-content: center; margin-top: 20px;">
+        <span style="font-size:13px; color: #64748b;">Déjà inscrit ?</span>
+        <a class="auth-link" href="{{ route('login') }}">← Se connecter</a>
+    </div>
+</x-guest-layout>

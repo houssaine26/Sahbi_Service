@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 @section('title', $prestataire->name)
 @section('page-title', 'Profil prestataire')
 
@@ -19,12 +19,12 @@
 
         <div class="card">
             <div style="padding:28px;text-align:center;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#f0f4ff 0%,#fff 100%);">
-                <div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#2563eb,#1d4ed8);display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:32px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(37,99,235,0.3);">
-                    {{ strtoupper(substr($prestataire->name,0,1)) }}
+                <div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#6366f1,#4f46e5);display:flex;align-items:center;justify-content:center;color:#fff;margin:0 auto 16px;box-shadow:0 8px 24px rgba(99,102,241,0.3);font-family:'Outfit',sans-serif;font-weight:800;font-size:32px;">
+                    {{ strtoupper(substr($prestataire->name, 0, 1)) }}
                 </div>
                 <h2 style="font-family:'Syne',sans-serif;font-size:21px;font-weight:800;">{{ $prestataire->name }}</h2>
                 <div style="margin-top:8px;"><span class="spec-tag">{{ $prestataire->specialty }}</span></div>
-                <div style="margin-top:10px;"><span class="badge {{ $prestataire->availability_badge }}">{{ ucfirst($prestataire->availability) }}</span></div>
+                <div style="margin-top:10px;"><x-availability-badge :availability="$prestataire->availability" /></div>
             </div>
 
             <div style="padding:22px;display:flex;flex-direction:column;gap:16px;">
@@ -39,7 +39,7 @@
                     <div style="width:34px;height:34px;background:#f0fdf4;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#16a34a" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.62 4.35 2 2 0 0 1 3.59 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.06 6.06l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                     </div>
-                    <div><div class="detail-label">TÃ©lÃ©phone</div><div style="font-size:14px;">{{ $prestataire->phone }}</div></div>
+                    <div><div class="detail-label">Téléphone</div><div style="font-size:14px;">{{ $prestataire->phone }}</div></div>
                 </div>
                 @endif
                 <div style="display:flex;align-items:center;gap:10px;">
@@ -47,7 +47,7 @@
                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#d97706" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                     </div>
                     <div><div class="detail-label">Tarif horaire</div>
-                        <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;">{{ number_format($prestataire->hourly_rate,2,',',' ') }} â‚¬<span style="font-size:13px;color:#64748b;font-family:'DM Sans',sans-serif;font-weight:400;"> /h</span></div>
+                        <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;">{{ number_format($prestataire->hourly_rate,2,',',' ') }}  DH<span style="font-size:13px;color:#64748b;font-family:'DM Sans',sans-serif;font-weight:400;"> /h</span></div>
                     </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;">
@@ -67,7 +67,7 @@
             </div>
             <div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:18px;text-align:center;">
                 <div style="font-family:'Syne',sans-serif;font-size:30px;font-weight:800;color:#16a34a;">{{ $prestataire->services->where('status','completed')->count() }}</div>
-                <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500;">TerminÃ©es</div>
+                <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500;">Terminées</div>
             </div>
         </div>
 
@@ -117,7 +117,7 @@
                 'all'       => ['label'=>'Toutes','count'=>$allCount,'color'=>'#64748b'],
                 'ongoing'   => ['label'=>'En cours','count'=>$prestataire->services->where('status','ongoing')->count(),'color'=>'#2563eb'],
                 'pending'   => ['label'=>'En attente','count'=>$prestataire->services->where('status','pending')->count(),'color'=>'#d97706'],
-                'completed' => ['label'=>'TerminÃ©es','count'=>$prestataire->services->where('status','completed')->count(),'color'=>'#16a34a'],
+                'completed' => ['label'=>'Terminées','count'=>$prestataire->services->where('status','completed')->count(),'color'=>'#16a34a'],
             ];
             $activeTab = request('tab','all');
             $filteredServices = $activeTab === 'all' ? $prestataire->services : $prestataire->services->where('status',$activeTab);
@@ -150,10 +150,10 @@
                     </td>
                     <td style="font-size:13px;white-space:nowrap;">
                         {{ $s->start_date->format('d/m/Y') }}
-                        @if($s->end_date)<br><span style="color:#64748b;">â†’ {{ $s->end_date->format('d/m/Y') }}</span>@endif
+                        @if($s->end_date)<br><span style="color:#64748b;">→ {{ $s->end_date->format('d/m/Y') }}</span>@endif
                     </td>
-                    <td><span class="amount">{{ number_format($s->amount,0,',',' ') }} â‚¬</span></td>
-                    <td><span class="badge {{ $s->status_badge_class }}">{{ ucfirst($s->status) }}</span></td>
+                    <td><span class="amount">{{ number_format($s->amount,0,',',' ') }}  DH</span></td>
+                    <td><x-status-badge :status="$s->status" /></td>
                     <td style="white-space:nowrap;">
                         <a href="{{ route('services.show',$s) }}" class="btn btn-ghost btn-sm" title="Voir">
                             <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -169,11 +169,11 @@
         @else
         <div class="empty-state" style="padding:40px 20px;">
             <svg class="empty-icon" style="width:48px;height:48px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
-            <h3>Aucune mission {{ $activeTab !== 'all' ? 'dans cette catÃ©gorie' : '' }}</h3>
+            <h3>Aucune mission {{ $activeTab !== 'all' ? 'dans cette catégorie' : '' }}</h3>
             <div style="margin-top:16px;">
                 <a href="{{ route('services.create') }}?prestataire_id={{ $prestataire->id }}" class="btn btn-primary btn-sm">
                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                    CrÃ©er une mission pour {{ $prestataire->name }}
+                    Créer une mission pour {{ $prestataire->name }}
                 </a>
             </div>
         </div>

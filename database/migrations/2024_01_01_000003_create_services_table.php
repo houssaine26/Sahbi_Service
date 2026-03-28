@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('title');
             $table->text('description')->nullable();
             $table->foreignId('client_id')->constrained('clients')->onDelete('cascade');
-            $table->foreignId('prestataire_id')->constrained('prestataires')->onDelete('cascade');
+            $table->foreignId('prestataire_id')->nullable()->constrained('prestataires')->nullOnDelete();
             $table->date('start_date');
             $table->date('end_date')->nullable();
             $table->enum('status', ['pending', 'ongoing', 'completed', 'cancelled'])->default('pending');

@@ -1,56 +1,55 @@
-﻿<section class="space-y-6">
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Delete Account') }}
+<section>
+    <header style="margin-bottom:24px;">
+        <h2 style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:#dc2626;margin-bottom:8px;">
+            Supprimer le compte
         </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+        <p style="font-size:15px;color:#64748b;">
+            Une fois votre compte supprimé, toutes ses ressources et données seront définitivement effacées.
         </p>
     </header>
 
-    <x-danger-button
-        x-data=""
-        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >{{ __('Delete Account') }}</x-danger-button>
+    <button type="button" class="btn btn-danger" onclick="document.getElementById('delete-modal').style.display='flex'">
+        Supprimer mon compte
+    </button>
 
-    <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
-            @csrf
-            @method('delete')
+    <div id="delete-modal" style="display:{{ $errors->userDeletion->isNotEmpty() ? 'flex' : 'none' }};position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:24px;">
+        <div class="nexus-card" style="width:100%;max-width:540px;margin:0;padding:32px;position:relative;animation:modalIn 0.3s ease-out;">
+            <form method="post" action="{{ route('profile.destroy') }}">
+                @csrf
+                @method('delete')
 
-            <h2 class="text-lg font-medium text-gray-900">
-                {{ __('Are you sure you want to delete your account?') }}
-            </h2>
+                <h2 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--ink);margin-bottom:8px;">
+                    Êtes-vous sûr de vouloir supprimer votre compte ?
+                </h2>
+                <p style="font-size:15px;color:#64748b;margin-bottom:24px;line-height:1.5;">
+                    Une fois votre compte supprimé, toutes vos données (missions, profil) seront définitivement effacées. Veuillez entrer votre mot de passe pour confirmer.
+                </p>
 
-            <p class="mt-1 text-sm text-gray-600">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
-            </p>
+                <div style="margin-bottom:32px;">
+                    <label class="nexus-form-label">Mot de passe pour confirmer</label>
+                    <input id="password" name="password" type="password" class="nexus-form-input" placeholder="••••••••" style="font-size:20px;">
+                    @if($errors->userDeletion->has('password'))
+                        <p class="nexus-form-error">{{ $errors->userDeletion->first('password') }}</p>
+                    @endif
+                </div>
 
-            <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
+                <div style="display:flex;justify-content:flex-end;gap:12px;">
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('delete-modal').style.display='none'">
+                        Annuler
+                    </button>
+                    <button type="submit" class="btn" style="background:#dc2626;color:#fff;">
+                        Oui, supprimer définitivement
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-                <x-text-input
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
-                />
-
-                <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
-            </div>
-
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
-                    {{ __('Cancel') }}
-                </x-secondary-button>
-
-                <x-danger-button class="ms-3">
-                    {{ __('Delete Account') }}
-                </x-danger-button>
-            </div>
-        </form>
-    </x-modal>
+    <style>
+        @keyframes modalIn {
+            from { opacity:0; transform:translateY(20px) scale(0.95); }
+            to { opacity:1; transform:translateY(0) scale(1); }
+        }
+    </style>
 </section>
 

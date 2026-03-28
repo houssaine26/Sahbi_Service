@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreClientRequest;
+use App\Http\Requests\UpdateClientRequest;
 use App\Models\Client;
 use Illuminate\Http\Request;
 
@@ -19,7 +21,7 @@ class ClientController extends Controller
             });
         }
 
-        $clients = $query->latest()->paginate(10)->withQueryString();
+        $clients = $query->latest()->paginate(config('sa7bi.pagination.clients'))->withQueryString();
 
         return view('clients.index', compact('clients'));
     }
@@ -29,17 +31,9 @@ class ClientController extends Controller
         return view('clients.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreClientRequest $request)
     {
-        $validated = $request->validate([
-            'name'    => 'required|string|max:255',
-            'email'   => 'required|email|unique:clients,email',
-            'phone'   => 'nullable|string|max:50',
-            'address' => 'nullable|string|max:500',
-            'company' => 'nullable|string|max:255',
-        ]);
-
-        $client = Client::create($validated);
+        $client = Client::create($request->validated());
 
         return redirect()
             ->route('clients.show', $client)
@@ -57,17 +51,9 @@ class ClientController extends Controller
         return view('clients.edit', compact('client'));
     }
 
-    public function update(Request $request, Client $client)
+    public function update(UpdateClientRequest $request, Client $client)
     {
-        $validated = $request->validate([
-            'name'    => 'required|string|max:255',
-            'email'   => "required|email|unique:clients,email,{$client->id}",
-            'phone'   => 'nullable|string|max:50',
-            'address' => 'nullable|string|max:500',
-            'company' => 'nullable|string|max:255',
-        ]);
-
-        $client->update($validated);
+        $client->update($request->validated());
 
         return redirect()
             ->route('clients.show', $client)
