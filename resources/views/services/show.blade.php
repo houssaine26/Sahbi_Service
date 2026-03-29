@@ -13,7 +13,16 @@
     <span>{{ $service->title }}</span>
 </div>
 
-@php $role = Auth::user()->role; @endphp
+@php
+    $role = Auth::user()->role;
+    $userClient = Auth::user()->client;
+    $userPrestataire = Auth::user()->prestataire;
+    
+    $isClientUser = $role === 'client' && $userClient && $service->client_id === $userClient->id;
+    $isPrestataireUser = $role === 'prestataire' && $userPrestataire && $service->prestataire_id === $userPrestataire->id;
+    
+    $canManage = $isClientUser || $isPrestataireUser || $role === 'admin';
+@endphp
 
 {{-- Service header --}}
 <div class="card" style="margin-bottom:24px;">
@@ -21,12 +30,35 @@
         <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;">
             <div>
                 <h1 style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:8px;">{{ $service->title }}</h1>
-                <div style="display:flex;align-items:center;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                     <span class="badge {{ $service->status_badge_class }}" style="font-size:13px;padding:5px 14px;">{{ ucfirst($service->status) }}</span>
-                    @if($role === 'admin' || $role === 'client')
+                    @if($role === 'admin' || $isClientUser)
                     <a href="{{ route('services.edit', $service) }}" class="btn btn-outline" style="font-size:12px;padding:6px 12px;">
                         <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifier
                     </a>
+                    @endif
+                    
+                    @if($service->status === 'ongoing' && $canManage)
+                        <form method="POST" action="{{ route('services.cancel', $service) }}" style="display:inline;" onsubmit="return confirm('Êtes-vous sûr de vouloir {{ $isClientUser ? 'annuler cette mission' : 'vous désister de cette mission' }} ?');">
+                            @csrf @method('PATCH')
+                            <button type="submit" class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:#dc2626;">
+                                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> 
+                                {{ $isClientUser ? 'Annuler la mission' : 'Se désister' }}
+                            </button>
+                        </form>
+
+                        @if($isClientUser)
+                            <button onclick="document.getElementById('completeModal').style.display='flex';" class="btn btn-primary" style="font-size:12px;padding:6px 12px;">
+                                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Terminer
+                            </button>
+                        @elseif($isPrestataireUser)
+                            <form method="POST" action="{{ route('services.complete', $service) }}" style="display:inline;" onsubmit="return confirm('La mission est-elle vraiment terminée de votre côté ?');">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="btn btn-primary" style="font-size:12px;padding:6px 12px;">
+                                    <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Terminer
+                                </button>
+                            </form>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -88,9 +120,7 @@
     <div class="card">
         <div class="card-header">
             <span class="card-title">Client</span>
-            @if($role === 'admin')
             <a href="{{ route('clients.show', $service->client) }}" class="btn btn-ghost" style="font-size:12px;">Voir profil →</a>
-            @endif
         </div>
         <div style="padding:24px;">
             <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
@@ -98,7 +128,9 @@
                     {{ strtoupper(substr($service->client->name, 0, 1)) }}
                 </div>
                 <div>
-                    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;">{{ $service->client->name }}</div>
+                    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;">
+                        <a href="{{ route('clients.show', $service->client) }}" style="color:inherit;text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='inherit'">{{ $service->client->name }}</a>
+                    </div>
                     @if($service->client->company)
                     <div style="font-size:13px;color:#64748b;">{{ $service->client->company }}</div>
                     @endif
@@ -140,7 +172,9 @@
                         {{ strtoupper(substr($service->prestataire->name, 0, 2)) }}
                     </div>
                     <div>
-                        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;">{{ $service->prestataire->name }}</div>
+                        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px;">
+                            <a href="{{ route('catalogue.show', $service->prestataire) }}" style="color:inherit;text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='inherit'">{{ $service->prestataire->name }}</a>
+                        </div>
                         <div style="font-size:13px;color:#64748b;">{{ $service->prestataire->specialty }}</div>
                     </div>
                 </div>
@@ -189,14 +223,6 @@
 </div>
 
 {{-- Espace de Discussion --}}
-@php
-    $userClient = Auth::user()->client;
-    $userPrestataire = Auth::user()->prestataire;
-    
-    $isClientUser = $role === 'client' && $userClient && $service->client_id === $userClient->id;
-    $isPrestataireUser = $role === 'prestataire' && $userPrestataire && $service->prestataire_id === $userPrestataire->id;
-@endphp
-
 @if($service->prestataire_id && ($role === 'admin' || $isClientUser || $isPrestataireUser))
 <div class="card" style="margin-top:32px;">
     <div class="card-header" style="background:#fff;border-bottom:1px solid #e2e8f0;padding:20px 24px;border-radius:24px 24px 0 0;">
@@ -253,6 +279,59 @@
         }
     });
 </script>
+@endif
+
+{{-- Complete & Rate Modal --}}
+@if($isClientUser && $service->status === 'ongoing')
+<div id="completeModal" style="display:{{ $errors->has('rating') ? 'flex' : 'none' }};position:fixed;inset:0;background:rgba(15,14,23,0.6);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+    <div style="background:#fff;border-radius:24px;width:100%;max-width:460px;padding:32px;box-shadow:0 24px 48px rgba(0,0,0,0.15);position:relative;">
+        <button onclick="document.getElementById('completeModal').style.display='none';" style="position:absolute;top:20px;right:20px;background:none;border:none;cursor:pointer;color:#94a3b8;">
+            <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        
+        <h2 style="font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:var(--ink);margin-bottom:8px;text-align:center;">Terminer la mission</h2>
+        <p style="text-align:center;color:#64748b;font-size:15px;margin-bottom:24px;">Comment s'est passée votre expérience avec {{ $service->prestataire->name }} ?</p>
+        
+        <form method="POST" action="{{ route('services.complete', $service) }}">
+            @csrf @method('PATCH')
+            
+            <div style="text-align:center;margin-bottom:24px;">
+                <div class="rating-stars" style="display:inline-flex;flex-direction:row-reverse;gap:8px;position:relative;">
+                    <input type="radio" id="star5" name="rating" value="5" required style="position:absolute;opacity:0;width:1px;height:1px;" />
+                    <label for="star5" style="cursor:pointer;color:#cbd5e1;transition:color 0.2s;"><svg width="40" height="40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></label>
+                    <input type="radio" id="star4" name="rating" value="4" style="position:absolute;opacity:0;width:1px;height:1px;" />
+                    <label for="star4" style="cursor:pointer;color:#cbd5e1;transition:color 0.2s;"><svg width="40" height="40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></label>
+                    <input type="radio" id="star3" name="rating" value="3" style="position:absolute;opacity:0;width:1px;height:1px;" />
+                    <label for="star3" style="cursor:pointer;color:#cbd5e1;transition:color 0.2s;"><svg width="40" height="40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></label>
+                    <input type="radio" id="star2" name="rating" value="2" style="position:absolute;opacity:0;width:1px;height:1px;" />
+                    <label for="star2" style="cursor:pointer;color:#cbd5e1;transition:color 0.2s;"><svg width="40" height="40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></label>
+                    <input type="radio" id="star1" name="rating" value="1" style="position:absolute;opacity:0;width:1px;height:1px;" />
+                    <label for="star1" style="cursor:pointer;color:#cbd5e1;transition:color 0.2s;"><svg width="40" height="40" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></label>
+                </div>
+                @error('rating')
+                    <div style="color:#ef4444;font-size:13px;font-weight:600;margin-top:8px;">{{ $message }}</div>
+                @enderror
+            </div>
+            
+            <style>
+                .rating-stars label:hover,
+                .rating-stars label:hover ~ label,
+                .rating-stars input:checked ~ label {
+                    color: #f59e0b !important;
+                }
+            </style>
+            
+            <div style="margin-bottom:24px;">
+                <label style="display:block;font-size:14px;font-weight:700;margin-bottom:8px;color:var(--ink);">Avis (Optionnel)</label>
+                <textarea name="review" rows="3" placeholder="Laissez un mot pour recommander ce prestataire..." style="width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;font-family:inherit;font-size:15px;resize:none;outline:none;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='#e2e8f0'"></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:16px;">
+                Valider et envoyer
+            </button>
+        </form>
+    </div>
+</div>
 @endif
 
 @endsection

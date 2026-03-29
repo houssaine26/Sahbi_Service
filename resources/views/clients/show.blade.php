@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', $client->name)
 @section('page-title', 'Détail client')
@@ -19,7 +19,10 @@
     <div>
         <div class="card" style="margin-bottom:20px;">
             <div style="padding:28px;text-align:center;border-bottom:1px solid #e2ddd7;position:relative;">
+                @php $role = Auth::user()->role; @endphp
+                @if($role === 'admin')
                 <a href="{{ route('clients.edit', $client) }}" class="btn btn-outline" style="position:absolute;top:16px;right:16px;font-size:12px;padding:6px 12px;"><svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifier</a>
+                @endif
                 <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#ff6b35,#e55a28);display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:28px;margin:0 auto 16px;">
                     {{ strtoupper(substr($client->name, 0, 1)) }}
                 </div>
@@ -93,10 +96,14 @@
                         @endif
                     </td>
                     <td>
-                        <a href="{{ route('prestataires.show', $service->prestataire) }}" style="font-size:14px;">
+                        @if($service->prestataire)
+                        <a href="{{ route('catalogue.show', $service->prestataire) }}" style="font-size:14px;color:var(--ink);font-weight:600;text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--ink)'">
                             {{ $service->prestataire->name }}
                         </a>
                         <div style="font-size:12px;color:#64748b;">{{ $service->prestataire->specialty }}</div>
+                        @else
+                        <span style="font-size:13px;color:#94a3b8;font-style:italic;">En attente</span>
+                        @endif
                     </td>
                     <td style="font-size:13px;">
                         {{ $service->start_date->format('d/m/Y') }}

@@ -163,4 +163,95 @@ class ServiceController extends Controller
 
         return redirect()->route('services.show', $service)->with('success', 'Vous avez accepté la mission ! Vous pouvez maintenant discuter avec le client.');
     }
+
+    public function cancel(\Illuminate\Http\Request $request, Service $service)
+    {
+        $user = Auth::user();
+        
+        $isClient = $user->role === 'client' && $user->client && $service->client_id === $user->client->id;
+        $isPrestataire = $user->role === 'prestataire' && $user->prestataire && $service->prestataire_id === $user->prestataire->id;
+        
+        if (!$isClient && !$isPrestataire && $user->role !== 'admin') {
+            abort(403);
+        }
+
+        if ($service->status !== 'ongoing') {
+            return back()->with('error', 'Impossible d\'annuler cette mission dans son état actuel.');
+        }
+
+        if ($isPrestataire) {
+            // Prestataire se désiste : on libère la mission (retour pending)
+            $service->update([
+                'prestataire_id' => null,
+                'status' => 'pending'
+            ]);
+            $msgContent = "Le prestataire s'est désisté. La mission est à nouveau ouverte.";
+        } else {
+            // Client annule : on marque la mission entièrement comme annulée
+            $service->update([
+                'status' => 'cancelled'
+            ]);
+            $msgContent = "La mission a été annulée par le client.";
+        }
+
+        $service->messages()->create([
+            'user_id' => $user->id,
+            'content' => $msgContent,
+            'is_system' => true,
+        ]);
+
+        return back()->with('success', 'La mission a été annulée/désistée avec succès.');
+    }
+
+    public function complete(\Illuminate\Http\Request $request, Service $service)
+    {
+        $user = Auth::user();
+        
+        $isClient = $user->role === 'client' && $user->client && $service->client_id === $user->client->id;
+        $isPrestataire = $user->role === 'prestataire' && $user->prestataire && $service->prestataire_id === $user->prestataire->id;
+        
+        if (!$isClient && !$isPrestataire && $user->role !== 'admin') {
+            abort(403);
+        }
+
+        if ($service->status !== 'ongoing') {
+            return back()->with('error', 'Seule une mission en cours peut être terminée.');
+        }
+
+        if ($isClient) {
+            $request->validate([
+                'rating' => 'required|integer|min:1|max:5',
+                'review' => 'nullable|string|max:1000'
+            ]);
+
+            $service->update([
+                'status' => 'completed',
+                'rating' => $request->rating,
+                'review' => $request->review,
+                'end_date' => now(),
+            ]);
+
+            $service->messages()->create([
+                'user_id' => $user->id,
+                'content' => 'Le client a marqué la mission comme terminée et vous a laissé une excellente note !',
+                'is_system' => true,
+            ]);
+
+            return back()->with('success', 'Mission terminée et prestataire évalué !');
+        } else {
+            // Un prestataire peut "demander" la complétion ou la finaliser de son côté sans note
+            $service->update([
+                'status' => 'completed',
+                'end_date' => now(),
+            ]);
+
+            $service->messages()->create([
+                'user_id' => $user->id,
+                'content' => 'Le prestataire a marqué la mission comme terminée depuis son espace.',
+                'is_system' => true,
+            ]);
+
+            return back()->with('success', 'Vous avez marqué la mission comme terminée.');
+        }
+    }
 }

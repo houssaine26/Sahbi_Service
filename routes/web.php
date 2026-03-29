@@ -23,15 +23,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/catalogue',               [CatalogueController::class, 'index'])->name('catalogue.index');
     Route::get('/catalogue/{prestataire}', [CatalogueController::class, 'show'])->name('catalogue.show');
 
+    // ── Public client profile ──
+    Route::get('/clients/{client}', [ClientController::class, 'show'])->name('clients.show');
+
     // ── Admin-only CRUD ──
     Route::middleware(['role:admin'])->group(function () {
-        Route::resource('clients',      ClientController::class);
+        Route::resource('clients',      ClientController::class)->except(['show']);
         Route::resource('prestataires', PrestataireController::class);
     });
 
     // Missions — all authenticated users
     Route::resource('services', ServiceController::class);
     Route::patch('/services/{service}/accept', [ServiceController::class, 'accept'])->name('services.accept');
+    Route::patch('/services/{service}/complete', [ServiceController::class, 'complete'])->name('services.complete');
+    Route::patch('/services/{service}/cancel', [ServiceController::class, 'cancel'])->name('services.cancel');
     Route::post('/services/{service}/messages', [\App\Http\Controllers\MessageController::class, 'store'])->name('messages.store');
 
     // Profile

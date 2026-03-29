@@ -64,4 +64,14 @@ class Prestataire extends Model
     {
         return $this->services()->where('status', 'completed')->count();
     }
+
+    public function getAverageRatingAttribute(): float|int
+    {
+        return $this->services()->whereNotNull('rating')->avg('rating') ?: 0;
+    }
+
+    public function getReviewCountAttribute(): int
+    {
+        return $this->services()->whereNotNull('rating')->count();
+    }
 }

@@ -85,7 +85,7 @@
                                 {{ strtoupper(substr($s->client->name, 0, 1)) }}
                             </div>
                             <div>
-                                <a href="{{ route('clients.show',$s->client) }}" style="font-weight:700;color:var(--ink);">{{ $s->client->name }}</a>
+                                <a href="{{ route('clients.show',$s->client) }}" style="font-weight:700;color:var(--ink);text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--ink)'">{{ $s->client->name }}</a>
                                 <div style="font-size:12px;color:#64748b;font-weight:500;margin-top:2px;">{{ $s->client->company ?: 'Particulier' }}</div>
                             </div>
                         </div>
@@ -97,7 +97,7 @@
                                 <x-prestataire-icon :specialty="$s->prestataire->specialty" />
                             </div>
                             <div>
-                                <a href="{{ route('prestataires.show',$s->prestataire) }}" style="font-weight:700;color:var(--ink);">{{ $s->prestataire->name }}</a>
+                                <a href="{{ route('catalogue.show',$s->prestataire) }}" style="font-weight:700;color:var(--ink);text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--ink)'">{{ $s->prestataire->name }}</a>
                                 <div style="font-size:12px;color:#64748b;font-weight:500;margin-top:2px;">{{ $s->prestataire->specialty }}</div>
                             </div>
                             @else

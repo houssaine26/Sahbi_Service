@@ -133,7 +133,9 @@
                                 {{ strtoupper(substr($s->client->name, 0, 1)) }}
                             </div>
                             <div>
-                                <div style="font-weight:500;">{{ $s->client->name }}</div>
+                                <div style="font-weight:500;">
+                                    <a href="{{ route('clients.show', $s->client) }}" style="color:inherit;text-decoration:none;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='inherit'">{{ $s->client->name }}</a>
+                                </div>
                                 @if($s->client->company)<div style="font-size:12px;color:#64748b;">{{ $s->client->company }}</div>@endif
                             </div>
                         </div>
